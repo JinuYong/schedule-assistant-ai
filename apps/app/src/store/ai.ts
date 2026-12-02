@@ -11,6 +11,8 @@ import {
   type EventRefs,
 } from "@/lib/ai/calendar-tools";
 import { fromGoogleTimes, kstDate, whenLabel } from "@/lib/ai/calendar-time";
+import { createMemoTools, type MemoBackend } from "@/lib/ai/memo-tools";
+import { createTodoTools, type TodoBackend } from "@/lib/ai/todo-tools";
 import { buildSystemPrompt } from "@/lib/ai/prompt";
 import { AiError, type AiMessage, type AiProvider } from "@/lib/ai/types";
 import { canWriteCalendar } from "@/lib/calendar-access";
@@ -59,6 +61,10 @@ export interface AiRequest {
 export interface AiRuntime {
   provider: AiProvider;
   backend: CalendarBackend;
+  /** 없으면 할일 도구를 주지 않는다 */
+  todos?: TodoBackend;
+  /** 없으면 메모 도구를 주지 않는다 */
+  memos?: MemoBackend;
   /** 캘린더 목록 → 기본 캘린더 id */
   defaultCalendarId: (
     calendars: { id: string; accessRole?: string; primary?: boolean }[],
@@ -197,11 +203,17 @@ export const useAiStore = create<AiState>((set, get) => {
         append: (m) => {
           if (gen === generation) history.push(m);
         },
-        tools: createCalendarTools({
-          backend: rt.backend,
-          refs,
-          defaultCalendarId: () => defaultId,
-        }),
+        tools: [
+          ...createCalendarTools({
+            backend: rt.backend,
+            refs,
+            defaultCalendarId: () => defaultId,
+          }),
+          ...(rt.todos
+            ? createTodoTools({ backend: rt.todos, now: () => now })
+            : []),
+          ...(rt.memos ? createMemoTools({ backend: rt.memos }) : []),
+        ],
         signal,
         onText: (d) => {
           reply += d;

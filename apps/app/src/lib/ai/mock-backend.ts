@@ -1,9 +1,17 @@
-// 더미 모드(VITE_MOCK=1) 일정 백엔드: 더미 일정으로 시작하는 메모리 캘린더, 바뀌면 화면 store에 반영.
+// 더미 모드(VITE_MOCK=1) 백엔드: 더미 데이터로 시작하는 메모리 구현, 바뀌면 화면 store에 반영.
+// 메모는 메모 store가 이미 더미 API를 써서 lib/ai/server-backends.ts appMemoBackend를 그대로 쓴다.
 
 import type { GCalEvent } from "@/lib/google-calendar";
-import { MOCK_CALENDARS, MOCK_EVENTS } from "@/lib/dev-mock";
+import {
+  MOCK_CALENDARS,
+  MOCK_EVENTS,
+  MOCK_TODO_LISTS,
+  MOCK_TODOS,
+} from "@/lib/dev-mock";
 import { mapGCalEvent, useEventsStore } from "@/store/events";
+import { sortOpen, useTodosStore } from "@/store/todos";
 import { createMemoryCalendar } from "./memory-calendar";
+import { createMemoryTodos } from "./memory-todos";
 
 export function createMockCalendarBackend() {
   const color = (id?: string) =>
@@ -31,5 +39,16 @@ export function createMockCalendarBackend() {
         }),
       ),
     ),
+  );
+}
+
+/** 더미 모드 할일: 더미 할일로 시작하는 메모리 백엔드, 바뀌면 할일 store에 반영 */
+export function createMockTodoBackend() {
+  return createMemoryTodos(MOCK_TODO_LISTS, MOCK_TODOS, (s) =>
+    useTodosStore.setState({
+      lists: s.lists,
+      todos: sortOpen(s.todos),
+      completed: s.completed,
+    }),
   );
 }

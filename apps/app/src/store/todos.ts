@@ -45,7 +45,8 @@ interface TodosStore {
 
 const fetchFlight = createSingleFlight<void>();
 
-function sortOpen(todos: Todo[]): Todo[] {
+/** 미완료 할일 정렬: 마감일 순, 마감일 없는 건 뒤 */
+export function sortOpen(todos: Todo[]): Todo[] {
   return todos.toSorted(
     (a, b) =>
       (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.id - b.id,

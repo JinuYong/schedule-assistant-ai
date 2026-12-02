@@ -51,6 +51,7 @@ export default function MemoPage() {
   const selectedId = useMemosStore((s) => s.selectedId);
   const current = useMemosStore((s) => s.current);
   const saveState = useMemosStore((s) => s.saveState);
+  const revision = useMemosStore((s) => s.revision);
   const {
     fetchMemos,
     search,
@@ -195,7 +196,7 @@ export default function MemoPage() {
       <section className={styles.editorPane}>
         {current ? (
           <MemoEditor
-            key={current.id}
+            key={`${current.id}:${revision}`}
             memo={current}
             properties={properties}
             saveState={saveState}

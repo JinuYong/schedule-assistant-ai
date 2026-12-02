@@ -239,12 +239,15 @@ apps/app/
 - **실행은 메인 창에서만.** 메인 창은 닫아도 숨김이라 살아 있다. 플로팅은 `bridge.ts`로 부탁(`ai:request`)하고 진행(`ai:entry`)·확인(`ai:confirm`/`ai:confirm-answer`)을 이벤트로 주고받는다. 메인이 4초 안에 받지 않으면 실패
 - 공급자 중립 형식(`types.ts`) ↔ 공급자 어댑터. 지금은 `gemini.ts`(SSE 스트리밍, 503 한 번 재시도, Gemini 3 `thoughtSignature` 보존을 위해 원본 `raw`를 그대로 다시 보냄)
 - 일정 도구(`calendar-tools.ts`): `list_events`·`create_event`·`update_event`·`delete_event`. 일정 id는 짧은 별칭(e1…)으로 준다. 종일 끝은 도구 형식에서 **포함하는 마지막 날**, Google로 보낼 때 +1일(`calendar-time.ts` — 모델이 다음 날 00:00·23:59:59로 줘도 맞춤). 읽기 전용 캘린더는 막음
-- 백엔드는 주입: 실제 `google-backend.ts`, 더미 모드 `mock-backend.ts`(메모리, 화면 store에 반영), 시험 `memory-calendar.ts`
+- 할일 도구(`todo-tools.ts`): `list_todos`·`create_todo`·`update_todo`·`complete_todo`·`reopen_todo`·`delete_todo`. id는 서버 id에 머리글자(`t12`). 반복은 단순 값(`weekly`·`monthly`…)으로 받아 마감일에서 나머지를 뽑는다(`todo-form.ts`와 같은 규칙). 완료는 되돌릴 수 있어 확인 없이
+- 메모 도구(`memo-tools.ts`): `search_memos`·`read_memo`·`create_memo`·`append_memo`·`delete_memo`. id는 `m5`. 본문은 평문으로 주고받고 앱이 BlockNote 블록과 바꾼다(`textToBlocks`, `extractMemoText`). 열린 메모를 고치면 기다리는 저장을 먼저 보내고(`flush`) 편집기를 다시 마운트(`store/memos.ts` `syncExternal`·`revision`)
+- 확인 창: 일정 수정·삭제, 할일 수정·삭제, 메모 삭제. "할일"·"메모"라고 말하지 않으면 일정으로 본다(`prompt.ts`)
+- 백엔드는 주입: 일정은 실제 `google-backend.ts`·더미 `mock-backend.ts`(메모리, 화면 store에 반영)·시험 `memory-calendar.ts`, 할일·메모는 `server-backends.ts`(서버 호출 후 화면 store 다시 읽기, 메모는 store의 `memoApi`라 더미 모드도 같이)·더미 할일 `mock-backend.ts`·시험 `memory-todos.ts`
 - 자동완성으로 고른 일정은 메시지 앞에 `[고른 일정: e3 ‘팀 회의’ 11/30(월) 10:00~11:00]`로 붙는다
 - 확인 거절이면 모델에 다시 묻지 않고 "취소했어요."로 끝낸다. 날짜가 바뀌거나 "새 대화"면 세션 초기화. 기록은 40메시지에서 사용자 말 단위로 자른다
 - 채팅 탭엔 채팅에서 한 말만 보인다(맥락은 공유). 답은 마크다운 없이(작은 창에 그대로 보여서)
 - 더미 모드 확인: 키는 localStorage `dev.gemini.apiKey`(설정 화면이 브라우저에선 여기에 저장)
-- 다음 갈래(로드맵 5단계): 할일·메모 도구 → 기본 AI(서버가 무료 Gemini 키로 중계) → Anthropic → 로컬 CLI(MCP)
+- 다음 갈래(로드맵 5단계): 기본 AI(서버가 무료 Gemini 키로 중계) → Anthropic → 로컬 CLI(MCP). 메모 속성 값 쓰기·할일 목록 만들기는 아직 도구가 없다
 
 ### 4. OAuth 흐름 (Google)
 

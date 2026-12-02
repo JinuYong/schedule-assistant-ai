@@ -95,16 +95,20 @@ export function fromGoogleTimes(ev: {
   };
 }
 
+const day = (ms: number) => {
+  const d = new Date(ms + KST_MS);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAYS[d.getUTCDay()]})`;
+};
+
+/** 날짜(YYYY-MM-DD 또는 ISO) → "11/28(토)" */
+export const dayLabel = (date: string) => day(parseKst(date));
+
 /** 사람이 읽을 때: "11/30(월) 10:00", 종일은 "12/3(목)~12/5(토)" */
 export function whenLabel(t: {
   start: string;
   end?: string;
   allDay: boolean;
 }): string {
-  const day = (ms: number) => {
-    const d = new Date(ms + KST_MS);
-    return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAYS[d.getUTCDay()]})`;
-  };
   const startMs = parseKst(t.start);
   if (t.allDay) {
     const endMs = t.end ? parseKst(t.end) : startMs;

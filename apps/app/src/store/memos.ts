@@ -34,6 +34,8 @@ interface MemosStore {
   /** 편집 중인 메모(본문 포함). selectedId를 불러오는 동안은 null */
   current: Memo | null;
   saveState: MemoSaveState;
+  /** 밖(AI)에서 편집 중인 메모를 고칠 때마다 올린다 — 편집기를 다시 마운트해 새 본문을 보이게 */
+  revision: number;
 
   fetchMemos: () => Promise<void>;
   search: (query: string) => Promise<void>;
@@ -48,6 +50,8 @@ interface MemosStore {
   /** 기다리는 저장을 바로 보낸다(다른 메모로 옮기거나 화면을 떠날 때) */
   flush: () => Promise<void>;
   deleteMemo: (id: number) => Promise<void>;
+  /** 밖(AI)에서 메모를 고치거나 지운 뒤: 목록·검색을 다시 읽고, 열려 있던 메모면 새로 연다 */
+  syncExternal: (id: number, deleted?: boolean) => Promise<void>;
 
   createProperty: (body: CreateMemoPropertyBody) => Promise<boolean>;
   updateProperty: (
@@ -57,8 +61,8 @@ interface MemosStore {
   deleteProperty: (id: number) => Promise<void>;
 }
 
-/** 서버 대신 쓸 수 있게 필요한 호출만 모은다. 더미 모드는 메모리 구현 */
-const memoApi = MOCK_ENABLED
+/** 서버 대신 쓸 수 있게 필요한 호출만 모은다. 더미 모드는 메모리 구현. AI 메모 도구도 이걸 쓴다 */
+export const memoApi = MOCK_ENABLED
   ? createMockMemoApi()
   : {
       memos: api.memos,
@@ -71,7 +75,7 @@ const memoApi = MOCK_ENABLED
       deleteMemoProperty: api.deleteMemoProperty,
     };
 
-function token(): string {
+export function memoToken(): string {
   if (MOCK_ENABLED) return "mock";
   const t = useAccountStore.getState().session?.token;
   if (!t) throw new Error("로그인이 필요합니다");
@@ -131,7 +135,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
     inflight = job;
     set({ saveState: "saving" });
     try {
-      const { memo } = await memoApi.updateMemo(token(), job.id, job.patch);
+      const { memo } = await memoApi.updateMemo(memoToken(), job.id, job.patch);
       inflight = null;
       set((s) => ({
         memos: upsertFirst(s.memos, summaryOf(memo)),
@@ -176,7 +180,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
     for (const job of Array.isArray(jobs) ? jobs : []) {
       if (typeof job?.id !== "number" || !job.patch) continue;
       try {
-        await memoApi.updateMemo(token(), job.id, job.patch);
+        await memoApi.updateMemo(memoToken(), job.id, job.patch);
       } catch (e) {
         console.warn("[memos] 지난 저장 다시 보내기 실패", e);
       }
@@ -193,6 +197,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
     selectedId: null,
     current: null,
     saveState: "idle",
+    revision: 0,
 
     fetchMemos: async () => {
       set({ isLoading: true, error: null });
@@ -201,7 +206,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
           replayed = true;
           await replayBackup();
         }
-        const { properties, memos } = await memoApi.memos(token());
+        const { properties, memos } = await memoApi.memos(memoToken());
         set({ properties, memos });
       } catch (e) {
         console.error("[memos] 조회 실패", e);
@@ -223,7 +228,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
       }
       await flush(); // 방금 쓴 글자도 찾히게
       try {
-        const { memos } = await memoApi.memos(token(), q);
+        const { memos } = await memoApi.memos(memoToken(), q);
         if (seq === searchSeq) set({ matchIds: memos.map((m) => m.id) });
       } catch (e) {
         if (seq === searchSeq) fail(e, "검색하지 못했습니다.");
@@ -237,7 +242,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
       set({ selectedId: id, current: null, saveState: "idle" });
       if (id === null) return;
       try {
-        const { memo } = await memoApi.memo(token(), id);
+        const { memo } = await memoApi.memo(memoToken(), id);
         if (seq === selectSeq) set({ current: memo });
       } catch (e) {
         if (seq !== selectSeq) return;
@@ -249,7 +254,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
     createMemo: async () => {
       await flush();
       try {
-        const { memo } = await memoApi.createMemo(token(), {});
+        const { memo } = await memoApi.createMemo(memoToken(), {});
         ++selectSeq;
         set((s) => ({
           memos: upsertFirst(s.memos, summaryOf(memo)),
@@ -305,16 +310,39 @@ export const useMemosStore = create<MemosStore>((set, get) => {
           : {}),
       }));
       try {
-        await memoApi.deleteMemo(token(), id);
+        await memoApi.deleteMemo(memoToken(), id);
       } catch (e) {
         set({ memos: before.memos, matchIds: before.matchIds });
         fail(e, "메모를 지우지 못했습니다.");
       }
     },
 
+    syncExternal: async (id, deleted) => {
+      const { query } = get();
+      await get().fetchMemos();
+      if (query.trim()) void get().search(query);
+      if (get().selectedId !== id) return;
+      if (deleted) {
+        ++selectSeq;
+        set({ selectedId: null, current: null, saveState: "idle" });
+        return;
+      }
+      const seq = ++selectSeq;
+      try {
+        const { memo } = await memoApi.memo(memoToken(), id);
+        if (seq === selectSeq && get().selectedId === id)
+          set((s) => ({ current: memo, revision: s.revision + 1 }));
+      } catch (e) {
+        console.warn("[memos] 고친 메모 다시 읽기 실패", e);
+      }
+    },
+
     createProperty: async (body) => {
       try {
-        const { property } = await memoApi.createMemoProperty(token(), body);
+        const { property } = await memoApi.createMemoProperty(
+          memoToken(),
+          body,
+        );
         set((s) => ({ properties: [...s.properties, property] }));
         return true;
       } catch (e) {
@@ -326,7 +354,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
     updateProperty: async (id, body) => {
       try {
         const { property } = await memoApi.updateMemoProperty(
-          token(),
+          memoToken(),
           id,
           body,
         );
@@ -367,7 +395,7 @@ export const useMemosStore = create<MemosStore>((set, get) => {
         };
       });
       try {
-        await memoApi.deleteMemoProperty(token(), id);
+        await memoApi.deleteMemoProperty(memoToken(), id);
       } catch (e) {
         set({ properties: before });
         fail(e, "속성을 지우지 못했습니다.");
