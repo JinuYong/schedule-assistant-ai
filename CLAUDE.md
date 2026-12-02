@@ -30,7 +30,7 @@ bun run --cwd apps/server db:migrate        # 마이그레이션만 적용 (서�
 - 환경 변수: `DATABASE_URL`(mysql://…), `GOOGLE_CLIENT_IDS`(id_token `aud`로 받을 OAuth 클라이언트 ID, 쉼표로 여럿 — 앱 `VITE_GOOGLE_CLIENT_ID`와 같은 값, 안드로이드 추가 시 덧붙임), `NAVER_SEARCH_CLIENT_ID`·`NAVER_SEARCH_CLIENT_SECRET`(장소 검색, 비면 `/places`만 503), `PORT`(8787), `CORS_ORIGINS`(기본: Tauri 창 출처 + 개발 `http://localhost:3100`)
 - **로그인**: 앱이 Google OAuth(scope `openid email profile` + 캘린더)로 받은 `id_token`을 `POST /auth/google`로 보내면 서버가 Google 공개키로 검증(`auth/google.ts`: 발급자·aud·만료·`email_verified`)하고 사용자를 만들거나 갱신(Google `sub` 기준)한 뒤 세션 토큰을 준다. 이후 요청은 `Authorization: Bearer`. DB엔 토큰의 SHA-256만, 90일 안 쓰면 만료(쓰면 하루 단위로 연장). 가입은 Google 계정이면 누구나.
 - **할일**: `todo_lists`·`todos`·`todo_checklist_items`. 저장소(`todos/store.ts`의 `TodoStore`, 테스트는 `memory-store.ts`)는 통째로 쓰기만 하고, 합치기·기본값·반복은 `todos/routes.ts`. 반복 할일은 완료할 때 서버가 다음 회차를 같은 트랜잭션에서 만들고(`packages/shared/src/recurrence.ts`를 앱과 같이 씀, 없는 날은 말일로), 완료한 쪽은 반복을 비운다. 완료한 할일은 지우지 않고 `completedAt`으로 보관(`GET /todos/completed`). 목록이 없으면 `GET /todos`가 "할일" 목록을 만든다. 체크리스트는 저장할 때마다 다시 넣어 항목 id가 바뀐다
-- **메모**: `memo_properties`(사용자마다 하나의 속성 정의 — 모든 메모가 같은 속성) · `memos`(제목, BlockNote 블록 JSON `content`, 본문 평문 `content_text`, 속성 값 `property_values` = `{ [속성 id]: 값 }`). 평문은 저장할 때 서버가 블록에서 뽑고(`extractMemoText`), 속성 값은 저장·응답 때 지금 정의로 거른다(`normalizeMemoValues`, 둘 다 shared) — 지운 속성·선택지의 값은 DB에 남아도 안 보인다. 검색은 서버(`GET /memos?q=`, 제목·평문 LIKE), 거르기·정렬은 앱(`lib/memo-query.ts`). 속성 종류는 만든 뒤 못 바꾼다. 이미지·파일 블록은 서버 파일 저장소가 없어 뺐다
+- **메모**: `memo_properties`(사용자마다 하나의 속성 정의 — 모든 메모가 같은 속성) · `memos`(제목, BlockNote 블록 JSON `content`, 본문 평문 `content_text`, 속성 값 `property_values` = `{ [속성 id]: 값 }`). 평문은 저장할 때 서버가 블록에서 뽑고(`extractMemoText`), 속성 값은 저장·응답 때 지금 정의로 거른다(`normalizeMemoValues`, 둘 다 shared) — 지운 속성·선택지의 값은 DB에 남아도 안 보인다. 검색은 서버(`GET /memos?q=`, 제목·평문 LIKE), 거르기·정렬·그룹은 앱(`lib/memo-query.ts`, 보기 설정은 localStorage `memo.view`). 속성 종류는 만든 뒤 못 바꾼다. 이미지·파일 블록은 서버 파일 저장소가 없어 뺐다
 - **장소 검색**: `GET /places?q=` — 서버가 NAVER API HUB 지역검색을 대신 부른다(`places/naver.ts`). 키는 서버 `.env`에만 있다(예전엔 앱 바이너리에 구워 `strings`로 뽑혔다). 같은 검색어는 1시간 메모리 캐시, 사용자마다 하루 300회(한국 날짜, 메모리 — 재시작하면 초기화). 서버가 오사카(OCI `ap-osaka-1`)라 네이버까지 한 번 더 돌지만, 연결을 재사용하면 앱이 직접 부를 때와 거의 같다
 - 로컬에서 `db:generate`로 마이그레이션을 새로 만들면 `bun --watch`가 `drizzle/`을 안 봐서 `db:migrate`를 직접 돌려야 한다
 - 인증 저장은 `AuthStore` 인터페이스(`auth/store.ts` DB, `auth/memory-store.ts` 테스트) — 라우트 테스트는 DB 없이 돈다. 테스트는 `bun test`.
@@ -152,7 +152,7 @@ apps/app/
 │   │   │   └── components/      # calendar-grid, event-list, todo-groups, *-modal
 │   │   ├── chat/                # AI 채팅(세션의 채팅 출처 항목만 보임)
 │   │   ├── todo/                # 할일 목록 (components/: 목록 머리·이름 입력·완료됨)
-│   │   ├── memo/                # 메모: 왼쪽 목록(검색 + 거르기·정렬 팝오버) + 오른쪽 편집기(노션식 속성 행·BlockNote). 팝오버는 components/popover.tsx. router.tsx에서 지연 로드
+│   │   ├── memo/                # 메모: 왼쪽 목록(검색 + 거르기·정렬·그룹 팝오버) + 오른쪽 편집기(노션식 속성 행·BlockNote). 팝오버는 components/popover.tsx. router.tsx에서 지연 로드
 │   │   └── settings/            # OAuth 연동, 테마, 단축키 설정
 │   ├── floating/                # 플로팅 입력창 (main.tsx 진입, layout·page)
 │   ├── components/

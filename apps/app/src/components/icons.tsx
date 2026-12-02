@@ -276,6 +276,16 @@ export function IconSort({ size = 15 }: { size?: number } = {}) {
   );
 }
 
+/** 그룹: 묶음 둘 */
+export function IconGroup({ size = 15 }: { size?: number } = {}) {
+  return (
+    <LineIcon size={size}>
+      <rect x="3.5" y="4" width="17" height="6.5" rx="1.5" />
+      <rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5" />
+    </LineIcon>
+  );
+}
+
 export function IconMore({ size = 15 }: { size?: number } = {}) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">

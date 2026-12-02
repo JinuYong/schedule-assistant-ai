@@ -1,4 +1,4 @@
-// 속성 값 요약: "분류 업무 · 태그 급함 나중에 · 날짜 11월 25일"처럼 속성 이름을 앞에 붙여
+// 속성 값 요약: "분류 업무  태그 급함 나중에  날짜 11월 25일"처럼 속성 이름을 앞에 붙여
 // 어느 속성의 값인지 구분한다. 메모 목록 항목에 쓴다.
 
 import type { MemoProperty, MemoValue, MemoValues } from "@cali/shared";
@@ -63,7 +63,9 @@ function SummaryValue({
       ) : null;
     case "url":
       return typeof value === "string" ? (
-        <span className={styles.text}>{shortUrl(value)}</span>
+        <span className={`${styles.text} ${styles.url}`}>
+          {shortUrl(value)}
+        </span>
       ) : null;
     case "text":
       return typeof value === "string" ? (
@@ -72,9 +74,8 @@ function SummaryValue({
   }
 }
 
-/** 길어질 수 있는 값은 한 줄을 다 쓴다(글·다중 선택·URL) */
-const isLong = (p: MemoProperty) =>
-  p.type === "text" || p.type === "multiSelect" || p.type === "url";
+/** 길어질 수 있는 글은 한 줄을 다 쓰고 넘치면 …(글·URL). 다중 선택 칩은 짧은 줄에 섞여 줄을 넘긴다 */
+const isLong = (p: MemoProperty) => p.type === "text" || p.type === "url";
 
 /** 값이 없으면 건너뛴다. 체크박스는 해제(값 없음)도 상태라 늘 보인다 */
 const hasShownValue = (p: MemoProperty, v: MemoValue | undefined) =>
@@ -103,7 +104,7 @@ export default function PropertySummary({
       <SummaryValue property={p} value={values[String(p.id)]} />
     </span>
   );
-  // 짧은 값(선택·날짜·숫자·체크)은 한 줄에 모으고, 긴 값은 아래에 한 줄씩
+  // 짧은 값(선택·다중 선택·날짜·숫자·체크)은 한 줄에 모으고, 긴 글은 아래에 한 줄씩
   const short = shown.filter((p) => !isLong(p));
   const long = shown.filter(isLong);
   return (

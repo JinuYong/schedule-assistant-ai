@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MemoProperty, MemoSummary } from "@cali/shared";
-import { DEFAULT_SORT, queryMemos } from "./memo-query";
+import { DEFAULT_SORT, canGroupBy, groupMemos, queryMemos } from "./memo-query";
 
 const props: MemoProperty[] = [
   {
@@ -167,5 +167,45 @@ describe("queryMemos 정렬", () => {
     expect(
       ids(queryMemos(memos, props, [], { key: "createdAt", dir: "asc" })),
     ).toEqual([1, 2, 3]);
+  });
+});
+
+describe("groupMemos 그룹", () => {
+  const groups = (propertyId: number) =>
+    groupMemos(
+      memos,
+      props.find((p) => p.id === propertyId)!,
+    ).map((g) => [g.key, g.label, ids(g.memos)]);
+
+  it("선택: 선택지 순서대로, 값 없는 메모는 맨 뒤, 빈 그룹은 뺀다", () => {
+    expect(groups(1)).toEqual([
+      ["b", "B", [2]],
+      ["a", "A", [1]],
+      ["", "분류 없음", [3]],
+    ]);
+    expect(groupMemos([memos[0]!], props[0]!).map((g) => g.key)).toEqual(["a"]);
+  });
+
+  it("다중 선택: 고른 선택지마다 들어간다", () => {
+    expect(groups(5)).toEqual([
+      ["x", "X", [1, 2]],
+      ["y", "Y", [2]],
+      ["", "태그 없음", [3]],
+    ]);
+  });
+
+  it("체크박스: 체크함 / 체크 안 함", () => {
+    expect(groups(3)).toEqual([
+      ["true", "체크함", [2]],
+      ["false", "체크 안 함", [1, 3]],
+    ]);
+  });
+
+  it("지운 선택지 값은 값 없음으로", () => {
+    expect(groupMemos([memo(9, { 1: "gone" })], props[0]!)[0]!.key).toBe("");
+  });
+
+  it("그룹으로 나눌 수 있는 속성", () => {
+    expect(props.filter(canGroupBy).map((p) => p.id)).toEqual([1, 3, 5]);
   });
 });

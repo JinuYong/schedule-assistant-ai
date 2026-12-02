@@ -1,8 +1,9 @@
-// 메모 목록 거르기·정렬 — 목록 응답에 속성 값이 다 있어 앱에서 한다(검색만 서버).
+// 메모 목록 거르기·정렬·그룹 — 목록 응답에 속성 값이 다 있어 앱에서 한다(검색만 서버).
 
 import type {
   MemoProperty,
   MemoPropertyType,
+  MemoSelectOption,
   MemoSummary,
   MemoValue,
 } from "@cali/shared";
@@ -196,4 +197,59 @@ export function queryMemos(
       return ka === kb ? b.id - a.id : ka === undefined ? 1 : -1;
     return sign * compare(ka, kb) || b.id - a.id;
   });
+}
+
+// 그룹 -----------------------------------------------------------------------
+
+/** 그룹으로 나눌 수 있는 속성: 값이 정해진 몇 개 중 하나인 것 */
+export const canGroupBy = (p: MemoProperty) =>
+  p.type === "select" || p.type === "multiSelect" || p.type === "checkbox";
+
+export interface MemoGroup {
+  /** 그룹 키(접기 기억용): 선택지 id, 체크박스는 "true"·"false", 값 없음은 "" */
+  key: string;
+  /** 선택지 그룹이면 그 선택지(색 칩으로 보인다) */
+  option?: MemoSelectOption;
+  label: string;
+  memos: MemoSummary[];
+}
+
+/**
+ * 속성 값으로 묶는다. 선택지 순서대로, 값 없는 메모는 맨 뒤 "… 없음". 빈 그룹은 뺀다.
+ * 다중 선택은 고른 선택지마다 그 그룹에 들어간다(한 메모가 여러 그룹에). 그룹 안 순서는 받은 순서 그대로.
+ */
+export function groupMemos(
+  memos: MemoSummary[],
+  property: MemoProperty,
+): MemoGroup[] {
+  const id = String(property.id);
+  if (property.type === "checkbox") {
+    const on = memos.filter((m) => m.values[id] === true);
+    const off = memos.filter((m) => m.values[id] !== true);
+    return [
+      { key: "true", label: "체크함", memos: on },
+      { key: "false", label: "체크 안 함", memos: off },
+    ].filter((g) => g.memos.length);
+  }
+  const groups: MemoGroup[] = property.options.map((o) => ({
+    key: o.id,
+    option: o,
+    label: o.name,
+    memos: [],
+  }));
+  const byKey = new Map(groups.map((g) => [g.key, g]));
+  const none: MemoGroup = {
+    key: "",
+    label: `${property.name} 없음`,
+    memos: [],
+  };
+  for (const m of memos) {
+    const v = m.values[id];
+    const ids = (Array.isArray(v) ? v : typeof v === "string" ? [v] : [])
+      .map((x) => byKey.get(x))
+      .filter((g): g is MemoGroup => g !== undefined);
+    if (!ids.length) none.memos.push(m);
+    for (const g of new Set(ids)) g.memos.push(m);
+  }
+  return [...groups, none].filter((g) => g.memos.length);
 }

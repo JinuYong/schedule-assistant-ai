@@ -6,39 +6,32 @@
   min-width: 0;
 }
 
+/* 짧은 값들: 넘치면 다음 줄로. 속성 사이는 간격으로만 나눈다
+   (세로줄을 그리면 줄이 바뀔 때 다음 줄 맨 앞에 혼자 남는다) */
 .shortRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px 8px;
+  gap: 4px 12px;
   min-width: 0;
 }
 
-/* 속성 하나: 이름 + 값들(배경·테두리 없이 간격과 세로줄로 나눈다) */
+/* 속성 하나: 이름 + 값들. 다중 선택 칩이 많으면 속성 안에서 줄을 넘긴다 */
 .group {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 3px 5px;
   min-width: 0;
   max-width: 100%;
   min-height: 20px;
 }
 
-/* 같은 줄의 속성 사이 세로줄(글자 "|"보다 가늘고 높이가 고르게 선으로 그린다) */
-.shortRow > .group + .group::before {
-  content: "";
-  width: 1px;
-  height: 11px;
-  margin-right: 4px;
-  background: #d1d1d6;
-}
-
-/* 한 줄을 다 쓰는 값: 글·URL은 넘치면 …, 다중 선택 칩은 줄을 넘겨 이어진다 */
+/* 한 줄을 다 쓰는 값: 글·URL은 넘치면 … */
 .groupLong {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-self: stretch;
-  row-gap: 3px;
 }
 
 .groupLong > .text {
@@ -68,7 +61,7 @@
   justify-content: center;
   width: 13px;
   height: 13px;
-  border: 1.5px solid #c7c7cc;
+  border: 1.5px solid #d4d4d8; /* 체크 안 함은 흐리게 — 카드마다 있어 눈에 덜 띄게 */
   border-radius: 3px;
   color: #fff;
 }
@@ -82,4 +75,9 @@
 .name + .text,
 .name + .box {
   margin-left: 3px;
+}
+
+/* 주소는 값보다 출처에 가까워 한 단계 흐리게 */
+.url {
+  color: var(--color-text-secondary);
 }

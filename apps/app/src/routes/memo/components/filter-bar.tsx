@@ -1,4 +1,4 @@
-// 목록 위 도구줄: 검색창 옆 거르기·정렬 버튼(누르면 팝오버) + 걸어 둔 조건 칩.
+// 목록 위 도구줄: 검색창 옆 거르기·정렬·그룹·보기 버튼(누르면 팝오버) + 걸어 둔 조건 칩.
 
 import { useRef, useState, type ReactNode } from "react";
 import type { MemoProperty } from "@cali/shared";
@@ -7,11 +7,13 @@ import {
   IconChevron,
   IconEye,
   IconFilter,
+  IconGroup,
   IconSort,
   IconTrash,
 } from "@/components/icons";
 import {
   DEFAULT_SORT,
+  canGroupBy,
   FILTER_OPS,
   filterNeedsValue,
   filterOpLabel,
@@ -91,6 +93,8 @@ export default function FilterBar({
   onSortChange,
   shownIds,
   onShownChange,
+  groupBy,
+  onGroupByChange,
 }: {
   /** 검색창(도구줄 왼쪽) */
   search: ReactNode;
@@ -102,6 +106,9 @@ export default function FilterBar({
   /** 목록에 보일 속성 */
   shownIds: number[];
   onShownChange: (ids: number[]) => void;
+  /** 그룹 기준 속성(없으면 그룹 없음) */
+  groupBy: number | null;
+  onGroupByChange: (id: number | null) => void;
 }) {
   const byId = new Map(properties.map((p) => [p.id, p]));
   // 지운 속성의 조건은 보이지 않게
@@ -111,6 +118,9 @@ export default function FilterBar({
   const [addMenuRef, addMenu] = usePopover();
   const [sortMenuRef, sortMenu] = usePopover();
   const [viewMenuRef, viewMenu] = usePopover();
+  const [groupMenuRef, groupMenu] = usePopover();
+  const groupable = properties.filter(canGroupBy);
+  const groupProperty = groupable.find((p) => p.id === groupBy);
   const sorted = sort.key !== DEFAULT_SORT.key || sort.dir !== DEFAULT_SORT.dir;
 
   return (
@@ -136,6 +146,15 @@ export default function FilterBar({
           <IconSort />
         </button>
         <button
+          ref={groupMenuRef}
+          type="button"
+          className={`${styles.toolBtn}${groupProperty || groupMenu.open ? ` ${styles.toolBtnOn}` : ""}`}
+          title={groupProperty ? `그룹: ${groupProperty.name}` : "그룹"}
+          onClick={groupMenu.toggle}
+        >
+          <IconGroup />
+        </button>
+        <button
           ref={viewMenuRef}
           type="button"
           className={`${styles.toolBtn}${viewMenu.open ? ` ${styles.toolBtnOn}` : ""}`}
@@ -145,6 +164,47 @@ export default function FilterBar({
           <IconEye />
         </button>
       </div>
+
+      {groupMenu.open && (
+        <Popover
+          anchor={groupMenuRef}
+          onClose={groupMenu.close}
+          align="end"
+          width={220}
+        >
+          <MenuLabel>그룹 기준</MenuLabel>
+          <MenuItem
+            trailing={!groupProperty ? <IconCheck /> : undefined}
+            onClick={() => {
+              groupMenu.close();
+              onGroupByChange(null);
+            }}
+          >
+            그룹 없음
+          </MenuItem>
+          {groupable.length ? (
+            groupable.map((p) => (
+              <MenuItem
+                key={p.id}
+                icon={<PropertyTypeIcon type={p.type} />}
+                trailing={
+                  groupProperty?.id === p.id ? <IconCheck /> : undefined
+                }
+                onClick={() => {
+                  groupMenu.close();
+                  onGroupByChange(p.id);
+                }}
+              >
+                {p.name}
+              </MenuItem>
+            ))
+          ) : (
+            <p className={styles.hint}>
+              선택·다중 선택·체크박스 속성이 있어야 나눌 수 있어요.
+            </p>
+          )}
+        </Popover>
+      )}
 
       {viewMenu.open && (
         <Popover

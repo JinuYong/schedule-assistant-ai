@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { IconPlus, IconSearch } from "@/components/icons";
 import {
   DEFAULT_SORT,
+  canGroupBy,
+  groupMemos,
   queryMemos,
   type MemoFilter,
   type MemoSort,
@@ -10,7 +12,7 @@ import { useResizableWidth } from "@/hooks/use-resizable-width";
 import { useMemosStore } from "@/store/memos";
 import FilterBar from "./components/filter-bar";
 import MemoEditor from "./components/memo-editor";
-import MemoList from "./components/memo-list";
+import MemoList, { MemoGroups } from "./components/memo-list";
 import { hasOptions } from "./memo-labels";
 import styles from "./page.module.css";
 
@@ -22,6 +24,10 @@ interface MemoView {
   sort: MemoSort;
   /** 목록에 보일 속성 id. 한 번도 안 골랐으면 없음 → 선택·다중 선택 속성 */
   shown?: number[];
+  /** 그룹 기준 속성 id */
+  groupBy?: number;
+  /** 접어 둔 그룹("속성id:그룹키") */
+  collapsed?: string[];
 }
 
 /** 거르기·정렬·목록 보기는 이 기기에만 기억한다(사람마다 보는 방식이라 서버에 안 둔다) */
@@ -34,6 +40,10 @@ function loadView(): MemoView {
         sort: saved.sort,
         shown: Array.isArray(saved.shown)
           ? saved.shown.filter((id: unknown) => typeof id === "number")
+          : undefined,
+        groupBy: typeof saved.groupBy === "number" ? saved.groupBy : undefined,
+        collapsed: Array.isArray(saved.collapsed)
+          ? saved.collapsed.filter((k: unknown) => typeof k === "string")
           : undefined,
       };
   } catch {
@@ -116,7 +126,39 @@ export default function MemoPage() {
 
   const shownIds =
     view.shown ?? properties.filter((p) => hasOptions(p.type)).map((p) => p.id);
-  const shownProperties = properties.filter((p) => shownIds.includes(p.id));
+  // 그룹 기준 속성(지웠거나 나눌 수 없는 종류면 그룹 없음)
+  const groupProperty = properties.find(
+    (p) => p.id === view.groupBy && canGroupBy(p),
+  );
+  // 그룹 머리에 이미 보이는 값은 항목에서 뺀다(다중 선택은 다른 값도 있어 남긴다)
+  const shownProperties = properties.filter(
+    (p) =>
+      shownIds.includes(p.id) &&
+      !(p.id === groupProperty?.id && p.type !== "multiSelect"),
+  );
+  const groups = useMemo(
+    () => (groupProperty ? groupMemos(visible, groupProperty) : null),
+    [visible, groupProperty],
+  );
+  const collapsedKeys = (view.collapsed ?? [])
+    .filter((k) => k.startsWith(`${groupProperty?.id}:`))
+    .map((k) => k.slice(k.indexOf(":") + 1));
+  const toggleGroup = (key: string) => {
+    const full = `${groupProperty?.id}:${key}`;
+    setView((v) => {
+      const c = v.collapsed ?? [];
+      return {
+        ...v,
+        collapsed: c.includes(full)
+          ? c.filter((k) => k !== full)
+          : [...c, full],
+      };
+    });
+  };
+  const onSelect = (id: number) => {
+    if (id !== stickyId) setStickyId(null);
+    void select(id);
+  };
 
   const narrowed = matchIds !== null || view.filters.length > 0;
 
@@ -157,6 +199,10 @@ export default function MemoPage() {
           onSortChange={(sort) => setView((v) => ({ ...v, sort }))}
           shownIds={shownIds}
           onShownChange={(shown) => setView((v) => ({ ...v, shown }))}
+          groupBy={groupProperty?.id ?? null}
+          onGroupByChange={(id) =>
+            setView((v) => ({ ...v, groupBy: id ?? undefined }))
+          }
         />
 
         {error && <p className={styles.error}>{error}</p>}
@@ -166,15 +212,23 @@ export default function MemoPage() {
           </p>
         )}
         {visible.length > 0 ? (
-          <MemoList
-            memos={visible}
-            properties={shownProperties}
-            selectedId={selectedId}
-            onSelect={(id) => {
-              if (id !== stickyId) setStickyId(null);
-              void select(id);
-            }}
-          />
+          groups ? (
+            <MemoGroups
+              groups={groups}
+              collapsed={collapsedKeys}
+              onToggle={toggleGroup}
+              properties={shownProperties}
+              selectedId={selectedId}
+              onSelect={onSelect}
+            />
+          ) : (
+            <MemoList
+              memos={visible}
+              properties={shownProperties}
+              selectedId={selectedId}
+              onSelect={onSelect}
+            />
+          )
         ) : (
           !isLoading &&
           !error && (
