@@ -6,6 +6,7 @@ import {
   canGroupBy,
   groupMemoValues,
   groupMemos,
+  moveToGroup,
   queryMemos,
   type MemoFilter,
   type MemoSort,
@@ -163,6 +164,18 @@ export default function MemoPage() {
     if (collapsedKeys.includes(key)) toggleGroup(key);
     void newMemo(groupMemoValues(groupProperty, key));
   };
+  /** 메모를 다른 그룹으로 끌어 놓음: 그 그룹 값으로 바꾼다. 접힌 그룹에 놓으면 펼친다 */
+  const moveMemo = (memoId: number, from: string, to: string) => {
+    if (!groupProperty) return;
+    if (collapsedKeys.includes(to)) toggleGroup(to);
+    // 거르기 조건에서 벗어나도 옮긴 메모는 목록에 남긴다(어디로 갔는지 보이게)
+    setStickyId(memoId);
+    void useMemosStore
+      .getState()
+      .updateMemoValues(memoId, (values) =>
+        moveToGroup(values, groupProperty, from, to),
+      );
+  };
   const onSelect = (id: number) => {
     if (id !== stickyId) setStickyId(null);
     void select(id);
@@ -226,6 +239,7 @@ export default function MemoPage() {
               collapsed={collapsedKeys}
               onToggle={toggleGroup}
               onAdd={addToGroup}
+              onMove={moveMemo}
               properties={shownProperties}
               selectedId={selectedId}
               onSelect={onSelect}

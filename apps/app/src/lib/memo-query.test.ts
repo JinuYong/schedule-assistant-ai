@@ -5,6 +5,7 @@ import {
   canGroupBy,
   groupMemoValues,
   groupMemos,
+  moveToGroup,
   queryMemos,
 } from "./memo-query";
 
@@ -221,6 +222,27 @@ describe("groupMemos 그룹", () => {
     expect(groupMemoValues(props[2]!, "true")).toEqual({ 3: true });
     expect(groupMemoValues(props[2]!, "false")).toEqual({});
     expect(groupMemoValues(props[0]!, "")).toEqual({});
+  });
+
+  it("다른 그룹으로 옮기기: 선택·체크박스는 값을 바꾸고 다른 속성은 그대로", () => {
+    const v = { 1: "a", 2: 7 };
+    expect(moveToGroup(v, props[0]!, "a", "b")).toEqual({ 1: "b", 2: 7 });
+    expect(moveToGroup(v, props[0]!, "a", "")).toEqual({ 2: 7 });
+    expect(moveToGroup({}, props[2]!, "false", "true")).toEqual({ 3: true });
+    expect(moveToGroup({ 3: true }, props[2]!, "true", "false")).toEqual({});
+  });
+
+  it("다른 그룹으로 옮기기: 다중 선택은 떠난 선택지만 빼고 더한다", () => {
+    const tags = props[4]!;
+    expect(moveToGroup({ 5: ["x"] }, tags, "x", "y")).toEqual({ 5: ["y"] });
+    // 이미 y에도 있으면 x만 빠진다
+    expect(moveToGroup({ 5: ["x", "y"] }, tags, "x", "y")).toEqual({
+      5: ["y"],
+    });
+    // 값 없음에서 오면 더하기만
+    expect(moveToGroup({}, tags, "", "x")).toEqual({ 5: ["x"] });
+    // 값 없음으로 보내면 비운다
+    expect(moveToGroup({ 5: ["x", "y"] }, tags, "x", "")).toEqual({});
   });
 
   it("그룹에 새로 넣은 메모는 그 그룹에 들어간다", () => {

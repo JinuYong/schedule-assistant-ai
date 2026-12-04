@@ -227,6 +227,28 @@ export function groupMemoValues(
 }
 
 /**
+ * 메모를 그룹 `from`에서 `to`로 옮긴 뒤의 속성 값(목록에서 끌어 놓기).
+ * 다중 선택은 `from` 선택지만 빼고 `to`를 더한다(다른 선택지는 그대로). `to`가 값 없음이면 비운다.
+ */
+export function moveToGroup(
+  values: MemoValues,
+  property: MemoProperty,
+  from: string,
+  to: string,
+): MemoValues {
+  const id = String(property.id);
+  const next: MemoValues = { ...values };
+  if (property.type === "multiSelect" && to) {
+    const v = values[id];
+    const ids = (Array.isArray(v) ? v : []).filter((x) => x !== from);
+    next[id] = ids.includes(to) ? ids : [...ids, to];
+    return next;
+  }
+  delete next[id];
+  return { ...next, ...groupMemoValues(property, to) };
+}
+
+/**
  * 속성 값으로 묶는다. 선택지 순서대로, 값 없는 메모는 맨 뒤 "… 없음". 빈 그룹은 뺀다.
  * 다중 선택은 고른 선택지마다 그 그룹에 들어간다(한 메모가 여러 그룹에). 그룹 안 순서는 받은 순서 그대로.
  */

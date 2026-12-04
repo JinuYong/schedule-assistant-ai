@@ -250,6 +250,47 @@
   background: var(--color-accent-soft);
 }
 
+/* 끌어 놓을 그룹: 카드 테두리와 머리를 테마색으로(접힌 그룹은 머리만) */
+.groupDrop > .list {
+  box-shadow:
+    0 0 0 2px var(--color-accent),
+    0 1px 2px rgba(15, 15, 20, 0.04);
+}
+
+.groupDrop .groupToggle {
+  background: var(--color-accent-ultra-soft);
+}
+
+/* 끄는 동안 따라다니는 메모 제목 */
+.dragGhost {
+  position: fixed;
+  z-index: 1000;
+  max-width: 220px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px rgba(55, 53, 47, 0.08),
+    0 8px 24px rgba(15, 15, 20, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform: translate(12px, 8px) rotate(-1.5deg);
+  animation: ghostLift 0.14s ease-out;
+}
+
+/* 띄울 때 살짝 커지며 나타난다(오래 눌러 띄웠을 때 "들렸다"는 느낌) */
+@keyframes ghostLift {
+  from {
+    opacity: 0;
+    transform: translate(12px, 8px) rotate(0deg) scale(0.96);
+  }
+}
+
 /* 선택지가 아닌 그룹(체크함·체크 안 함)은 무채색 칩 */
 .groupLabel {
   display: inline-flex;
@@ -331,6 +372,11 @@
 .itemActive,
 .itemActive:hover {
   background: var(--color-accent-soft);
+}
+
+/* 끌고 있는 메모: 자리에 흐리게 남는다 */
+.itemDragging {
+  opacity: 0.4;
 }
 
 .itemHead {

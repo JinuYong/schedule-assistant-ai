@@ -48,6 +48,11 @@ interface MemosStore {
     content?: unknown[];
     values?: MemoValues;
   }) => void;
+  /** 메모 하나의 속성 값을 바꾼다(목록에서 다른 그룹으로 끌어 놓기). 열린 메모면 편집과 같은 저장 줄로 */
+  updateMemoValues: (
+    id: number,
+    update: (values: MemoValues) => MemoValues,
+  ) => Promise<void>;
   /** 기다리는 저장을 바로 보낸다(다른 메모로 옮기거나 화면을 떠날 때) */
   flush: () => Promise<void>;
   deleteMemo: (id: number) => Promise<void>;
@@ -295,6 +300,31 @@ export const useMemosStore = create<MemosStore>((set, get) => {
       set({ saveState: "saving" });
       clearTimeout(timer);
       timer = setTimeout(() => void flush(), SAVE_DELAY_MS);
+    },
+
+    updateMemoValues: async (id, update) => {
+      const { current, memos } = get();
+      if (current?.id === id) {
+        get().editCurrent({ values: update(current.values) });
+        await flush();
+        return;
+      }
+      const before = memos.find((m) => m.id === id);
+      if (!before) return;
+      const values = update(before.values);
+      // 목록엔 바로(그룹이 바로 바뀌게), 서버 응답으로 순서·시각을 맞춘다
+      set((s) => ({
+        memos: s.memos.map((m) => (m.id === id ? { ...m, values } : m)),
+      }));
+      try {
+        const { memo } = await memoApi.updateMemo(memoToken(), id, { values });
+        set((s) => ({ memos: upsertFirst(s.memos, summaryOf(memo)) }));
+      } catch (e) {
+        set((s) => ({
+          memos: s.memos.map((m) => (m.id === id ? before : m)),
+        }));
+        fail(e, "메모를 옮기지 못했습니다.");
+      }
     },
 
     flush,

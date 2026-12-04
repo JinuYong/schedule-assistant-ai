@@ -1,6 +1,8 @@
+import type { PointerEvent } from "react";
 import type { MemoProperty, MemoSummary } from "@cali/shared";
 import { IconChevron, IconPlus } from "@/components/icons";
 import type { MemoGroup } from "@/lib/memo-query";
+import { useGroupDrag } from "../use-group-drag";
 import { optionClass } from "../memo-labels";
 import styles from "../page.module.css";
 import PropertySummary from "./property-summary";
@@ -22,12 +24,18 @@ export default function MemoList({
   properties,
   selectedId,
   onSelect,
+  onItemPointerDown,
+  draggingId,
 }: {
   memos: MemoSummary[];
   /** 목록에 보일 속성(보기 설정에서 고른 것) */
   properties: MemoProperty[];
   selectedId: number | null;
   onSelect: (id: number) => void;
+  /** 끌기 시작(그룹 목록에서만) */
+  onItemPointerDown?: (memo: MemoSummary, e: PointerEvent) => void;
+  /** 끌고 있는 메모(자리에 흐리게 남는다) */
+  draggingId?: number;
 }) {
   return (
     <ul className={styles.list}>
@@ -36,8 +44,17 @@ export default function MemoList({
           <li key={m.id}>
             <button
               type="button"
-              className={`${styles.item}${m.id === selectedId ? ` ${styles.itemActive}` : ""}`}
+              className={[
+                styles.item,
+                m.id === selectedId && styles.itemActive,
+                m.id === draggingId && styles.itemDragging,
+              ]
+                .filter(Boolean)
+                .join(" ")}
               onClick={() => onSelect(m.id)}
+              onPointerDown={
+                onItemPointerDown && ((e) => onItemPointerDown(m, e))
+              }
             >
               <span className={styles.itemHead}>
                 <span
@@ -62,12 +79,16 @@ export default function MemoList({
   );
 }
 
-/** 그룹으로 나눈 목록: 그룹 머리(화살표 · 선택지 칩 · 개수, 누르면 접기 · 오른쪽 +) + 그 그룹의 메모 카드 */
+/**
+ * 그룹으로 나눈 목록: 그룹 머리(화살표 · 선택지 칩 · 개수, 누르면 접기 · 오른쪽 +) + 그 그룹의 메모 카드.
+ * 메모를 끌어 다른 그룹(접힌 그룹 머리 포함)에 놓으면 그 그룹 값으로 바뀐다.
+ */
 export function MemoGroups({
   groups,
   collapsed,
   onToggle,
   onAdd,
+  onMove,
   ...list
 }: {
   groups: MemoGroup[];
@@ -76,16 +97,26 @@ export function MemoGroups({
   onToggle: (key: string) => void;
   /** 이 그룹 값으로 새 메모 */
   onAdd: (key: string) => void;
+  /** 메모를 그룹 from에서 to로 끌어 놓음 */
+  onMove: (memoId: number, from: string, to: string) => void;
   properties: MemoProperty[];
   selectedId: number | null;
   onSelect: (id: number) => void;
 }) {
+  const { drag, start } = useGroupDrag(onMove);
   return (
     <div className={styles.groups}>
       {groups.map((g) => {
         const open = !collapsed.includes(g.key);
+        // 놓을 수 있는 다른 그룹 위에 있을 때만 강조
+        const dropping =
+          drag !== null && drag.over === g.key && drag.from !== g.key;
         return (
-          <section key={g.key} className={styles.group}>
+          <section
+            key={g.key}
+            className={`${styles.group}${dropping ? ` ${styles.groupDrop}` : ""}`}
+            data-group-key={g.key}
+          >
             <div className={styles.groupHead}>
               <button
                 type="button"
@@ -119,10 +150,26 @@ export function MemoGroups({
                 <IconPlus size={11} />
               </button>
             </div>
-            {open && <MemoList memos={g.memos} {...list} />}
+            {open && (
+              <MemoList
+                memos={g.memos}
+                {...list}
+                onItemPointerDown={(m, e) => start(m, g.key, e)}
+                draggingId={drag?.from === g.key ? drag.memo.id : undefined}
+              />
+            )}
           </section>
         );
       })}
+      {drag && (
+        <div
+          className={styles.dragGhost}
+          style={{ left: drag.x, top: drag.y }}
+          aria-hidden
+        >
+          {drag.memo.title || "제목 없음"}
+        </div>
+      )}
     </div>
   );
 }
