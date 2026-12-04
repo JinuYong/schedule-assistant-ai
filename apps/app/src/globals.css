@@ -41,6 +41,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* 끌기·넓이 조절 중엔 어디 위에 있든 같은 커서(lib/cursor-lock.ts) */
+html[data-cursor-lock],
+html[data-cursor-lock] * {
+  cursor: var(--cursor-lock) !important;
+}
+
 button {
   cursor: pointer;
   border: none;

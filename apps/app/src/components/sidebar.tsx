@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import { Link } from "@tanstack/react-router";
+import { lockCursor } from "@/lib/cursor-lock";
 import SidebarAccount from "./sidebar-account";
 import styles from "./sidebar.module.css";
 
@@ -38,7 +39,7 @@ export default function Sidebar() {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       dragStartRef.current = { x: e.clientX, width };
-      document.body.style.cursor = "col-resize";
+      lockCursor("col-resize");
     },
     [width],
   );
@@ -66,7 +67,7 @@ export default function Sidebar() {
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       e.currentTarget.releasePointerCapture(e.pointerId);
-      document.body.style.cursor = "";
+      lockCursor(null);
       setWidth((w) => {
         localStorage.setItem("sidebar-width", String(w));
         return w;

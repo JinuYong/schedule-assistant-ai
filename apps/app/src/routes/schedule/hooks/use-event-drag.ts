@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarEvent } from "@/store/events";
 import { getEventDateKey } from "@/lib/event-match";
+import { lockCursor } from "@/lib/cursor-lock";
 
 interface EventDragOptions {
   /** 다른 날짜로 드롭 시 (이동) */
@@ -57,7 +58,7 @@ export function useEventDrag(opts: EventDragOptions) {
         if (ev && optsRef.current.canDrag?.(ev) === false) return;
         hasDragMovedRef.current = true;
         setDraggingEvent(candidateRef.current); // 여기서 비로소 드래그 UI 진입
-        document.body.style.cursor = "grabbing";
+        lockCursor("grabbing");
         document.body.style.userSelect = "none";
       }
       setGhostPos({ x: e.clientX, y: e.clientY });
@@ -94,7 +95,7 @@ export function useEventDrag(opts: EventDragOptions) {
     return () => {
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
+      lockCursor(null);
       document.body.style.userSelect = "";
     };
   }, [pressing]);

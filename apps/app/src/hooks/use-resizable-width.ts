@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { lockCursor } from "@/lib/cursor-lock";
 
 interface Options {
   /** localStorage 키(넓이를 기기에 기억) */
@@ -52,7 +53,7 @@ export function useResizableWidth(options: Options) {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, width: latest.current };
-    document.body.style.cursor = "col-resize";
+    lockCursor("col-resize");
   }, []);
 
   const onPointerMove = useCallback(
@@ -74,7 +75,7 @@ export function useResizableWidth(options: Options) {
     (e: React.PointerEvent<HTMLElement>) => {
       if (e.currentTarget.hasPointerCapture(e.pointerId))
         e.currentTarget.releasePointerCapture(e.pointerId);
-      document.body.style.cursor = "";
+      lockCursor(null);
       save(latest.current);
     },
     [save],
