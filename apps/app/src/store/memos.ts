@@ -40,7 +40,8 @@ interface MemosStore {
   fetchMemos: () => Promise<void>;
   search: (query: string) => Promise<void>;
   select: (id: number | null) => Promise<void>;
-  createMemo: () => Promise<void>;
+  /** 새 메모를 만들어 연다. `values`면 그 속성 값을 넣은 채로(그룹 머리의 +) */
+  createMemo: (values?: MemoValues) => Promise<void>;
   /** 편집 중인 메모를 바꾸고 잠시 뒤 저장한다 */
   editCurrent: (patch: {
     title?: string;
@@ -251,10 +252,13 @@ export const useMemosStore = create<MemosStore>((set, get) => {
       }
     },
 
-    createMemo: async () => {
+    createMemo: async (values) => {
       await flush();
       try {
-        const { memo } = await memoApi.createMemo(memoToken(), {});
+        const { memo } = await memoApi.createMemo(
+          memoToken(),
+          values ? { values } : {},
+        );
         ++selectSeq;
         set((s) => ({
           memos: upsertFirst(s.memos, summaryOf(memo)),

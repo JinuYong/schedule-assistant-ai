@@ -166,53 +166,88 @@
   flex-direction: column;
 }
 
-/* 그룹 사이: 여백 + 얇은 선 */
+/* 그룹 사이는 여백으로만 — 선을 그으면 메모 사이 구분선과 같아 보인다 */
 .group + .group {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(55, 53, 47, 0.09);
+  margin-top: 16px;
 }
 
-/* 그룹 머리: 칩이 메모 제목과 같은 선에서 시작, 화살표는 오른쪽 끝.
-   목록을 내려도 맨 위에 붙어 지금 어느 그룹인지 보인다 */
+/* 그룹 안 메모는 흰 카드 하나에 담는다(iOS 설정·Linear 같은 inset grouped).
+   카드 모서리(12) = 안쪽 여백(4) + 항목 모서리(8)라 선택 배경이 카드 곡선과 나란하다 */
+.group > .list {
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px rgba(55, 53, 47, 0.06),
+    0 1px 2px rgba(15, 15, 20, 0.04);
+}
+
+/* 그룹 머리: 칠하지 않은 작은 제목줄(화살표 · 칩 · 개수 … +). 목록을 내려도 맨 위에 붙는다 */
 .groupHead {
   position: sticky;
   top: -20px; /* 목록 패널 윗 여백만큼 올려 맨 위에 붙인다 */
   z-index: 1;
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+  /* 붙어 있을 때 아래 카드가 비치지 않게 패널 배경으로 */
+  background: var(--color-bg);
+}
+
+/* 누르면 접기/펼치기(머리의 남는 자리 전부) */
+.groupToggle {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 2px;
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
+  padding: 4px 6px 4px 4px;
+  border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   text-align: left;
+}
+
+/* 화살표: 칩 앞, 평소엔 흐리게 */
+.groupToggle > svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  padding: 5px;
+  border-radius: 4px;
+  opacity: 0.45;
+  transition:
+    transform 0.18s ease,
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.groupToggle:hover > svg {
+  opacity: 0.9;
+  background: rgba(55, 53, 47, 0.08);
+}
+
+.groupToggle[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+
+/* 그룹에 새 메모: 할일·일정 화면의 "+ 추가"와 같은 테마색 */
+.groupAdd {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
   transition: background 0.15s;
 }
 
-/* 붙어 있을 때 아래 항목이 비치지 않게 배경은 불투명하게 섞는다 */
-.groupHead:hover {
-  background: color-mix(in srgb, var(--color-bg) 94%, #37352f);
-  color: var(--color-text-primary);
-}
-
-.groupHead > svg {
-  flex-shrink: 0;
-  margin-left: auto;
-  opacity: 0.55;
-  transition:
-    transform 0.15s,
-    opacity 0.15s;
-}
-
-.groupHead:hover > svg {
-  opacity: 1;
-}
-
-.groupHead[aria-expanded="false"] > svg {
-  transform: rotate(-90deg);
+.groupAdd:hover,
+.groupAdd:focus-visible {
+  background: var(--color-accent-soft);
 }
 
 /* 선택지가 아닌 그룹(체크함·체크 안 함)은 무채색 칩 */
@@ -237,18 +272,13 @@
   color: var(--color-text-secondary);
 }
 
+/* 개수는 칩 옆 흐린 숫자로만 */
 .groupCount {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-  background: rgba(55, 53, 47, 0.06);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
+  opacity: 0.8;
 }
 
 .list {

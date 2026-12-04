@@ -62,7 +62,7 @@ export function IconPlus({ size = 10 }: { size?: number } = {}) {
       viewBox={`0 0 ${size} ${size}`}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.3"
       strokeLinecap="round"
     >
       <path d={`M${half} 1v${size - 2}M1 ${half}h${size - 2}`} />
@@ -286,12 +286,18 @@ export function IconGroup({ size = 15 }: { size?: number } = {}) {
   );
 }
 
-export function IconMore({ size = 15 }: { size?: number } = {}) {
+/** 점 세 개(더 보기). `vertical`이면 세로 */
+export function IconMore({
+  size = 15,
+  vertical = false,
+}: { size?: number; vertical?: boolean } = {}) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="5" cy="12" r="1.8" />
-      <circle cx="12" cy="12" r="1.8" />
-      <circle cx="19" cy="12" r="1.8" />
+      <g transform={vertical ? "rotate(90 12 12)" : undefined}>
+        <circle cx="5" cy="12" r="1.8" />
+        <circle cx="12" cy="12" r="1.8" />
+        <circle cx="19" cy="12" r="1.8" />
+      </g>
     </svg>
   );
 }

@@ -1,5 +1,5 @@
 import type { MemoProperty, MemoSummary } from "@cali/shared";
-import { IconChevron } from "@/components/icons";
+import { IconChevron, IconPlus } from "@/components/icons";
 import type { MemoGroup } from "@/lib/memo-query";
 import { optionClass } from "../memo-labels";
 import styles from "../page.module.css";
@@ -62,17 +62,20 @@ export default function MemoList({
   );
 }
 
-/** 그룹으로 나눈 목록: 그룹 머리(선택지 칩 · 개수, 누르면 접기) + 그 그룹의 메모 */
+/** 그룹으로 나눈 목록: 그룹 머리(화살표 · 선택지 칩 · 개수, 누르면 접기 · 오른쪽 +) + 그 그룹의 메모 카드 */
 export function MemoGroups({
   groups,
   collapsed,
   onToggle,
+  onAdd,
   ...list
 }: {
   groups: MemoGroup[];
   /** 접어 둔 그룹 키 */
   collapsed: string[];
   onToggle: (key: string) => void;
+  /** 이 그룹 값으로 새 메모 */
+  onAdd: (key: string) => void;
   properties: MemoProperty[];
   selectedId: number | null;
   onSelect: (id: number) => void;
@@ -83,28 +86,39 @@ export function MemoGroups({
         const open = !collapsed.includes(g.key);
         return (
           <section key={g.key} className={styles.group}>
-            <button
-              type="button"
-              className={styles.groupHead}
-              aria-expanded={open}
-              title={open ? "접기" : "펼치기"}
-              onClick={() => onToggle(g.key)}
-            >
-              {g.option ? (
-                <span className={optionClass(g.option.color)}>
-                  {g.option.name}
-                </span>
-              ) : (
-                <span
-                  className={`${styles.groupLabel}${g.key === "" ? ` ${styles.groupLabelEmpty}` : ""}`}
-                >
-                  {g.label}
-                </span>
-              )}
-              <span className={styles.groupCount}>{g.memos.length}</span>
-              {/* 펼침 ▾ · 접힘 ▸ (CSS가 돌린다) */}
-              <IconChevron open={false} />
-            </button>
+            <div className={styles.groupHead}>
+              <button
+                type="button"
+                className={styles.groupToggle}
+                aria-expanded={open}
+                title={open ? "접기" : "펼치기"}
+                onClick={() => onToggle(g.key)}
+              >
+                {/* 펼침 ▾ · 접힘 ▸ (CSS가 돌린다) */}
+                <IconChevron open={false} />
+                {g.option ? (
+                  <span className={optionClass(g.option.color)}>
+                    {g.option.name}
+                  </span>
+                ) : (
+                  <span
+                    className={`${styles.groupLabel}${g.key === "" ? ` ${styles.groupLabelEmpty}` : ""}`}
+                  >
+                    {g.label}
+                  </span>
+                )}
+                <span className={styles.groupCount}>{g.memos.length}</span>
+              </button>
+              <button
+                type="button"
+                className={styles.groupAdd}
+                title={`‘${g.label}’에 새 메모`}
+                aria-label={`${g.label}에 새 메모`}
+                onClick={() => onAdd(g.key)}
+              >
+                <IconPlus size={11} />
+              </button>
+            </div>
             {open && <MemoList memos={g.memos} {...list} />}
           </section>
         );

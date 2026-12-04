@@ -35,11 +35,30 @@
   color: var(--color-text-primary);
 }
 
-/* 거르기·정렬이 걸려 있음 */
+/* 필터·정렬이 걸려 있음 */
 .toolBtnOn,
 .toolBtnOn:hover {
   color: var(--color-accent-hover);
   background: var(--color-accent-ultra-soft);
+}
+
+/* "…" 메뉴 항목 오른쪽에 지금 값 */
+.moreValue {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "…" 메뉴에서 걸려 있는 항목(접힌 버튼의 테마색과 같은 색) */
+.moreOn {
+  color: var(--color-accent-hover);
+  font-weight: 500;
+}
+
+.moreIconOn {
+  display: inline-flex;
+  color: var(--color-accent-hover);
 }
 
 .chips {
@@ -105,6 +124,7 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--color-text-secondary);
+  word-break: keep-all; /* 한글을 낱말 중간에서 끊지 않게 */
 }
 
 .segmented {
@@ -185,6 +205,16 @@
 
 .valuePad {
   padding: 0 4px 4px;
+}
+
+/* 목록에 보일 속성: 그룹 기준이라 고를 수 없는 줄은 흐리게, 스위치 자리에 "그룹 속성" */
+button:disabled:has(> * > .groupTag) {
+  opacity: 0.55;
+}
+
+.groupTag {
+  font-size: 11px;
+  color: var(--color-text-secondary);
 }
 
 /* 켬/끔 스위치(목록에 보일 속성) */

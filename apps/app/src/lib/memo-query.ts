@@ -6,6 +6,7 @@ import type {
   MemoSelectOption,
   MemoSummary,
   MemoValue,
+  MemoValues,
 } from "@cali/shared";
 
 export type FilterOp =
@@ -212,6 +213,17 @@ export interface MemoGroup {
   option?: MemoSelectOption;
   label: string;
   memos: MemoSummary[];
+}
+
+/** 이 그룹에 바로 넣을 새 메모의 속성 값. 값 없음·체크 안 함 그룹은 빈 값 */
+export function groupMemoValues(
+  property: MemoProperty,
+  key: string,
+): MemoValues {
+  const id = String(property.id);
+  if (property.type === "checkbox") return key === "true" ? { [id]: true } : {};
+  if (!key) return {};
+  return { [id]: property.type === "multiSelect" ? [key] : key };
 }
 
 /**

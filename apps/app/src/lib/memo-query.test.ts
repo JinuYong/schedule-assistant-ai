@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { MemoProperty, MemoSummary } from "@cali/shared";
-import { DEFAULT_SORT, canGroupBy, groupMemos, queryMemos } from "./memo-query";
+import {
+  DEFAULT_SORT,
+  canGroupBy,
+  groupMemoValues,
+  groupMemos,
+  queryMemos,
+} from "./memo-query";
 
 const props: MemoProperty[] = [
   {
@@ -207,5 +213,26 @@ describe("groupMemos 그룹", () => {
 
   it("그룹으로 나눌 수 있는 속성", () => {
     expect(props.filter(canGroupBy).map((p) => p.id)).toEqual([1, 3, 5]);
+  });
+
+  it("그룹에 새로 넣을 메모의 값", () => {
+    expect(groupMemoValues(props[0]!, "a")).toEqual({ 1: "a" });
+    expect(groupMemoValues(props[4]!, "x")).toEqual({ 5: ["x"] });
+    expect(groupMemoValues(props[2]!, "true")).toEqual({ 3: true });
+    expect(groupMemoValues(props[2]!, "false")).toEqual({});
+    expect(groupMemoValues(props[0]!, "")).toEqual({});
+  });
+
+  it("그룹에 새로 넣은 메모는 그 그룹에 들어간다", () => {
+    for (const [p, key] of [
+      [props[0]!, "b"],
+      [props[4]!, "y"],
+      [props[2]!, "true"],
+      [props[2]!, "false"],
+      [props[0]!, ""],
+    ] as const) {
+      const m = memo(99, groupMemoValues(p, key));
+      expect(groupMemos([m], p).map((g) => g.key)).toEqual([key]);
+    }
   });
 });

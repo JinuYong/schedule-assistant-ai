@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import type { MemoValues } from "@cali/shared";
 import { IconPlus, IconSearch } from "@/components/icons";
 import {
   DEFAULT_SORT,
   canGroupBy,
+  groupMemoValues,
   groupMemos,
   queryMemos,
   type MemoFilter,
@@ -30,7 +32,7 @@ interface MemoView {
   collapsed?: string[];
 }
 
-/** 거르기·정렬·목록 보기는 이 기기에만 기억한다(사람마다 보는 방식이라 서버에 안 둔다) */
+/** 필터·정렬·목록 보기는 이 기기에만 기억한다(사람마다 보는 방식이라 서버에 안 둔다) */
 function loadView(): MemoView {
   try {
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null");
@@ -82,7 +84,7 @@ export default function MemoPage() {
     max: 560,
     edge: "end",
   });
-  // 거르기를 건 뒤에 만들거나 고친 메모는 조건에 안 맞게 돼도 목록에 남긴다(고치는 사이 사라지지 않게).
+  // 필터를 건 뒤에 만들거나 고친 메모는 조건에 안 맞게 돼도 목록에 남긴다(고치는 사이 사라지지 않게).
   // 그냥 열어 둔 메모는 남기지 않는다 — 조건을 바꾸거나 다른 메모를 열면 풀린다.
   const [stickyId, setStickyId] = useState<number | null>(null);
 
@@ -117,9 +119,9 @@ export default function MemoPage() {
     return queryMemos(matched, properties, view.filters, view.sort, stickyId);
   }, [memos, matchIds, properties, view, stickyId]);
 
-  const newMemo = async () => {
+  const newMemo = async (values?: MemoValues) => {
     const before = useMemosStore.getState().selectedId;
-    await createMemo();
+    await createMemo(values);
     const after = useMemosStore.getState().selectedId;
     if (after !== null && after !== before) setStickyId(after);
   };
@@ -154,6 +156,12 @@ export default function MemoPage() {
           : [...c, full],
       };
     });
+  };
+  /** 그룹 머리의 +: 그 그룹 값을 넣은 새 메모. 접어 둔 그룹이면 펼쳐서 보이게 */
+  const addToGroup = (key: string) => {
+    if (!groupProperty) return;
+    if (collapsedKeys.includes(key)) toggleGroup(key);
+    void newMemo(groupMemoValues(groupProperty, key));
   };
   const onSelect = (id: number) => {
     if (id !== stickyId) setStickyId(null);
@@ -217,6 +225,7 @@ export default function MemoPage() {
               groups={groups}
               collapsed={collapsedKeys}
               onToggle={toggleGroup}
+              onAdd={addToGroup}
               properties={shownProperties}
               selectedId={selectedId}
               onSelect={onSelect}
